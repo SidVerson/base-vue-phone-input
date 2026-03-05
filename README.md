@@ -64,6 +64,7 @@ But this input is meant to be customized
 | customCountriesList   | Replace country names                                                                                                                               | Record      | \-     | undefined |
 | autoFormat            | Disabled auto-format when phone is valid <br>`@default` true                                                                                        | boolean     | \-     | true      |
 | noFormattingAsYouType | Disabled auto-format as you type <br>`@default` false                                                                                               | boolean     | \-     | false     |
+| noAutocomplete        | Enable best-effort anti-autocomplete mode (readonly lock + anti-autofill attributes + decoy fields) <br>`@default` false                          | boolean     | \-     | false     |
 | countryLocale         | locale of country list - Ex: "fr-FR" <br>`@default` {string} browser locale                                                                         | string      | \-     | undefined |
 | excludeSelectors      | Exclude selectors to close country selector list - usefull when you using custom flag                                                               | Array       | \-     | undefined |
 

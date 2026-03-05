@@ -6,6 +6,8 @@ import {
     computed,
     nextTick,
     onMounted,
+    onUpdated,
+    onBeforeUnmount,
     provide,
     ref,
     watch,
@@ -15,6 +17,7 @@ import type { InjectedData, Results, Translations } from '../helpers/types'
 import { defaultLocales } from '../helpers/default-locales'
 
 import { useLibphonenumber } from '../helpers/use-libphonenumber'
+import { useNoAutocomplete, NO_AUTOCOMPLETE_DECOY_ATTR } from '../helpers/use-no-autocomplete'
 import { usePhoneInput } from '../helpers/use-phone-input'
 import { useSlots } from 'vue'
 const slots = useSlots()
@@ -33,6 +36,7 @@ const props = withDefaults(defineProps<Props>(), {
     noFormattingAsYouType: false,
     autoFormat: true,
     excludeSelectors: undefined,
+    noAutocomplete: false,
 })
 
 const emits = defineEmits<{
@@ -101,6 +105,11 @@ export interface Props {
      * @default {string} browser locale
      */
     countryLocale?: string
+    /**
+     * Enable best-effort anti-autocomplete mode.
+     * @default false
+     */
+    noAutocomplete?: boolean
     /** Exclude selectors to close country selector list - usefull when you using custom flag */
     excludeSelectors?: string[]
 }
@@ -208,14 +217,35 @@ onMounted(async () => {
     }
 
     loadExamples()
+    syncNoAutocompleteInput()
 })
 
 const PhoneInputRef = ref<ComponentPublicInstance>()
+
 function getPhoneNumberInput() {
-    return PhoneInputRef.value?.$el.querySelector('input') as
-        | HTMLInputElement
-        | undefined
+    // Resolve real input inside the component root (slot input or default input).
+    const root = PhoneInputRef.value?.$el as HTMLElement | undefined
+    if (!root) return undefined
+
+    // Ignore hidden decoy fields used only for no-autocomplete heuristics.
+    const inputs = Array.from(root.querySelectorAll('input'))
+    return inputs.find(
+        (input) => input.getAttribute(NO_AUTOCOMPLETE_DECOY_ATTR) !== 'true'
+    )
 }
+
+const { sync: syncNoAutocompleteInput, cleanup: cleanupNoAutocompleteInput } = useNoAutocomplete(getPhoneNumberInput)
+
+onUpdated(() => {
+    // Re-sync on every render because slot input may remount or change node.
+    syncNoAutocompleteInput()
+})
+
+onBeforeUnmount(() => {
+    // Always restore attributes/listeners to avoid leaking side effects.
+    cleanupNoAutocompleteInput()
+})
+
 async function selectPhoneNumberInput() {
     await nextTick()
     getPhoneNumberInput()?.select()
@@ -453,7 +483,7 @@ watch(
 </script>
 
 <template>
-    <div class="base-phone-input">
+    <div ref="PhoneInputRef" class="base-phone-input">
         <slot
             name="selector"
             :input-value="selectedCountry"
@@ -489,6 +519,22 @@ watch(
                 @input="updatePhoneNumber"
                 :placeholder="inputLabelOrPlaceholder" />
         </div>
+        <template v-if="props.noAutocomplete">
+            <input
+                class="base-phone-input__autofill-decoy"
+                :data-autocomplete-decoy="true"
+                type="text"
+                autocomplete="username"
+                tabindex="-1"
+                aria-hidden="true" />
+            <input
+                class="base-phone-input__autofill-decoy"
+                :data-autocomplete-decoy="true"
+                type="password"
+                autocomplete="current-password"
+                tabindex="-1"
+                aria-hidden="true" />
+        </template>
     </div>
 </template>
 
@@ -496,5 +542,15 @@ watch(
 .base-phone-input {
     display: flex;
     align-items: center;
+}
+
+.base-phone-input__autofill-decoy {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    left: -9999px;
+    top: 0;
 }
 </style>
