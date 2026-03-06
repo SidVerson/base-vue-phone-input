@@ -2,7 +2,6 @@
 import type { Examples } from 'libphonenumber-js'
 import type { CountryCode } from 'libphonenumber-js'
 import {
-    type ComponentPublicInstance,
     computed,
     nextTick,
     onMounted,
@@ -217,14 +216,14 @@ onMounted(async () => {
     }
 
     loadExamples()
-    syncNoAutocompleteInput()
+    syncNoAutocompleteInput(props.noAutocomplete)
 })
 
-const PhoneInputRef = ref<ComponentPublicInstance>()
+const PhoneInputRef = ref<HTMLElement>()
 
 function getPhoneNumberInput() {
     // Resolve real input inside the component root (slot input or default input).
-    const root = PhoneInputRef.value?.$el as HTMLElement | undefined
+    const root = PhoneInputRef.value
     if (!root) return undefined
 
     // Ignore hidden decoy fields used only for no-autocomplete heuristics.
@@ -238,7 +237,7 @@ const { sync: syncNoAutocompleteInput, cleanup: cleanupNoAutocompleteInput } = u
 
 onUpdated(() => {
     // Re-sync on every render because slot input may remount or change node.
-    syncNoAutocompleteInput()
+    syncNoAutocompleteInput(props.noAutocomplete)
 })
 
 onBeforeUnmount(() => {
