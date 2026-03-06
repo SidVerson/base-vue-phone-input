@@ -393,6 +393,18 @@ const inputLabelOrPlaceholder = computed(() => {
     }
 })
 
+const noAutocompleteDecoyStyle = {
+    position: 'absolute',
+    width: '1px',
+    height: '1px',
+    overflow: 'hidden',
+    clipPath: 'inset(50%)',
+    left: '-9999px',
+    top: '0',
+    opacity: '0',
+    pointerEvents: 'none',
+} as const
+
 function onCountryChanged({
     countryCode,
     autoFormat,
@@ -483,6 +495,24 @@ watch(
 
 <template>
     <div ref="PhoneInputRef" class="base-phone-input">
+        <template v-if="props.noAutocomplete">
+            <input
+                class="base-phone-input__autofill-decoy"
+                :style="noAutocompleteDecoyStyle"
+                :data-autocomplete-decoy="true"
+                type="text"
+                autocomplete="username"
+                tabindex="-1"
+                aria-hidden="true" />
+            <input
+                class="base-phone-input__autofill-decoy"
+                :style="noAutocompleteDecoyStyle"
+                :data-autocomplete-decoy="true"
+                type="password"
+                autocomplete="current-password"
+                tabindex="-1"
+                aria-hidden="true" />
+        </template>
         <slot
             name="selector"
             :input-value="selectedCountry"
@@ -518,22 +548,6 @@ watch(
                 @input="updatePhoneNumber"
                 :placeholder="inputLabelOrPlaceholder" />
         </div>
-        <template v-if="props.noAutocomplete">
-            <input
-                class="base-phone-input__autofill-decoy"
-                :data-autocomplete-decoy="true"
-                type="text"
-                autocomplete="username"
-                tabindex="-1"
-                aria-hidden="true" />
-            <input
-                class="base-phone-input__autofill-decoy"
-                :data-autocomplete-decoy="true"
-                type="password"
-                autocomplete="current-password"
-                tabindex="-1"
-                aria-hidden="true" />
-        </template>
     </div>
 </template>
 
